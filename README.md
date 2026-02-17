@@ -27,3 +27,8 @@ github automated test and build for releases
 # test
 
 automated testing with coverage
+
+# version control
+
+version control using git with suitable .gitignore
+
