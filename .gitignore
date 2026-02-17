@@ -1,0 +1,42 @@
+# Build directories
+build/
+cmake-build-*/
+out/
+
+# IDE/Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.clangd/
+
+# Compiled files
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.exe
+
+# Coverage
+*.gcno
+*.gcda
+*.gcov
+coverage/
+coverage.info
+*.info
+
+# Test output
+tests/fixtures/*_split_*.pdf
+
+# Sample/test PDFs
+*.pdf
+
+# Package managers
+conan/
+vcpkg/
+
+# Misc
+telemetry-id

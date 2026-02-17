@@ -1,34 +1,69 @@
 # pdf_splitter
 
-A c++ based command line application which allows PDFs to be split,
-based upon page number, producing a new PDF containing just those pages
+A C++ command-line tool for splitting PDF files by page range using MuPDF.
 
-# example usage
+## Usage
 
-split out pages 6 to 8 inclusive from my.pdf 
+Split pages 6 to 8 (inclusive) from `document.pdf`:
 ```bash
-pdf_split my.pdf 6 8
+pdf_splitter document.pdf 6 8
 ```
 
-# dependencies
+Output: `document_split_6-8.pdf` containing pages 6, 7, and 8.
 
-uses muPDF for PDF processing https://github.com/ArtifexSoftware/mupdf
+Split with custom output path:
+```bash
+pdf_splitter input.pdf output.pdf 0 2
+```
 
-# build
+## Building
 
-uses cmake with simple and clear configuration
-dockerised build with bash script helper, for repeatable builds
-options to build with various sanitizers
+### Docker (Recommended)
 
-#CI/CD
+```bash
+./docker/build.sh [Release|Debug] [none|asan|ubsan|tsan]
+```
 
-github automated test and build for releases
+Examples:
+```bash
+./docker/build.sh Release none    # Release build, no sanitizers
+./docker/build.sh Debug asan      # Debug build with AddressSanitizer
+```
 
-# test
+### Manual Build
 
-automated testing with coverage
+Requires: CMake 3.16+, C++17 compiler, MuPDF development libraries
 
-# version control
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+```
 
-version control using git with suitable .gitignore
+### Build Options
 
+| Option | Description |
+|--------|-------------|
+| `BUILD_TESTS` | Build test suite (default: ON) |
+| `ENABLE_ASAN` | Enable AddressSanitizer |
+| `ENABLE_UBSAN` | Enable UndefinedBehaviorSanitizer |
+| `ENABLE_TSAN` | Enable ThreadSanitizer |
+| `ENABLE_COVERAGE` | Enable code coverage |
+
+## Testing
+
+```bash
+cd build && ctest --output-on-failure
+```
+
+## Dependencies
+
+- [MuPDF](https://mupdf.com/) - PDF rendering library
+- [Catch2](https://github.com/catchorg/Catch2) - Testing framework (fetched via CMake)
+
+## CI/CD
+
+GitHub Actions workflow runs automated builds and tests on push/PR to main branch.
+
+## License
+
+MIT
