@@ -1,0 +1,168 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+  release:
+    types: [ published ]
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-22.04 ]
+        build_type: [ Debug, Release ]
+        include:
+          - os: ubuntu-22.04
+            compiler: gcc
+            packages: libmupdf-dev libfreetype6-dev libjpeg-dev libpng-dev zlib1g-dev lcov
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y ${{ matrix.packages }}
+
+    - name: Configure CMake
+      run: |
+        cmake -S ${{ github.workspace }} -B ${{ github.workspace }}/build \
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+          -DBUILD_TESTS=ON \
+          -DENABLE_COVERAGE=ON
+
+    - name: Build
+      run: |
+        cmake --build ${{ github.workspace }}/build --parallel $(nproc)
+
+    - name: Run tests
+      run: |
+        cd ${{ github.workspace }}/build
+        ctest --output-on-failure
+
+    - name: Generate coverage report
+      if: matrix.build_type == 'Debug'
+      run: |
+        cd ${{ github.workspace }}/build
+        lcov --directory . --capture --output-file coverage.info
+        lcov --remove coverage.info '/usr/*' '*/tests/*' --output-file coverage.info
+        genhtml coverage.info --output-directory coverage_report
+
+    - name: Upload coverage to Codecov
+      if: matrix.build_type == 'Debug'
+      uses: codecov/codecov-action@v4
+      with:
+        files: ${{ github.workspace }}/build/coverage.info
+        flags: unittests
+        name: codecov-${{ matrix.build_type }}
+
+    - name: Upload test artifacts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results-${{ matrix.build_type }}-${{ runner.os }}
+        path: |
+          ${{ github.workspace }}/build/Testing/
+          ${{ github.workspace }}/build/coverage_report/
+        if-no-files-found: ignore
+
+  build-with-sanitizers:
+    name: Build with Sanitizers
+    runs-on: ubuntu-22.04
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libmupdf-dev libfreetype6-dev libjpeg-dev libpng-dev zlib1g-dev
+
+    - name: Configure CMake
+      run: |
+        cmake -S ${{ github.workspace }} -B ${{ github.workspace }}/build \
+          -DCMAKE_BUILD_TYPE=Debug \
+          -DBUILD_TESTS=ON \
+          -DENABLE_ASAN=ON \
+          -DENABLE_UBSAN=ON
+
+    - name: Build
+      run: |
+        cmake --build ${{ github.workspace }}/build --parallel $(nproc)
+
+    - name: Run tests with sanitizers
+      run: |
+        cd ${{ github.workspace }}/build
+        ASAN_OPTIONS=detect_leaks=1 ctest --output-on-failure
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-22.04
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Build Docker image
+      run: |
+        docker build -t pdf_splitter_build:latest .
+
+    - name: Build in Docker container
+      run: |
+        docker run --rm \
+          -v ${{ github.workspace }}:/workspace \
+          -w /workspace \
+          pdf_splitter_build:latest \
+          ./build.sh release
+
+    - name: Verify binary
+      run: |
+        ls -la ${{ github.workspace }}/build/pdf_splitter
+
+  create-release:
+    name: Create Release Artifacts
+    runs-on: ubuntu-22.04
+    needs: [ build-and-test, build-with-sanitizers, docker-build ]
+    if: github.event_name == 'release'
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libmupdf-dev libfreetype6-dev libjpeg-dev libpng-dev zlib1g-dev
+
+    - name: Build release
+      run: |
+        cmake -S ${{ github.workspace }} -B ${{ github.workspace }}/build \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DBUILD_TESTS=OFF
+        cmake --build ${{ github.workspace }}/build --parallel $(nproc)
+
+    - name: Create release archive
+      run: |
+        cd ${{ github.workspace }}/build
+        tar -czvf pdf_splitter-${{ github.ref_name }}-linux-x64.tar.gz pdf_splitter
+
+    - name: Upload release artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: pdf_splitter-release
+        path: ${{ github.workspace }}/build/pdf_splitter-*.tar.gz
+
+    - name: Upload to GitHub Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: ${{ github.workspace }}/build/pdf_splitter-*.tar.gz
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

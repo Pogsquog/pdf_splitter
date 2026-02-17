@@ -1,0 +1,63 @@
+# Git
+.git
+.gitignore
+
+# Build directories
+build/
+cmake-build-*/
+out/
+dist/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# Test artifacts
+*.split_*.pdf
+*_split_*.pdf
+test_output/
+tmp_*.pdf
+
+# Coverage reports
+coverage.info
+coverage_report/
+*.gcda
+*.gcno
+*.gcov
+
+# Binary outputs
+pdf_splitter
+test_pdf_splitter
+
+# Logs
+*.log
+logs/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# Documentation (not needed in build)
+*.md
+!Dockerfile
+
+# Docker files (avoid recursive builds)
+Dockerfile
+.dockerignore
+
+# CI/CD
+.github/

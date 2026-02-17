@@ -1,0 +1,84 @@
+# Build directories
+build/
+cmake-build-*/
+out/
+dist/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sdf
+*.ipch
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+compile_commands.json
+CMakeVars.txt
+cmake_install.cmake
+
+# Test artifacts
+*.split_*.pdf
+*_split_*.pdf
+test_output/
+tmp_*.pdf
+sample.pdf
+
+# Coverage reports
+coverage.info
+coverage_report/
+*.gcda
+*.gcno
+*.gcov
+*.gcno.gcov
+
+# Binary outputs
+pdf_splitter
+test_pdf_splitter
+*.exe
+*.dll
+*.so
+*.dylib
+*.pdb
+
+# Docker
+*.dockerfile
+docker-compose.override.yml
+
+# Logs
+*.log
+logs/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# Sanitizer output
+*.sancov
+sanitizer_report/
+
+# Package files
+*.tar.gz
+*.zip
+*.deb
+*.rpm
+
+# User configuration
+*.user
+*.local
