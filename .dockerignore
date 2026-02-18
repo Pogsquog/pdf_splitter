@@ -1,0 +1,15 @@
+.git
+.gitignore
+.github
+build
+build-*
+coverage
+*.o
+*.obj
+*.so
+*.a
+*.out
+*.gcda
+*.gcno
+*.profraw
+*.profdata

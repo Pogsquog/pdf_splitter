@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config \
+            libmupdf-dev libfreetype-dev libmujs-dev libgumbo-dev \
+            libopenjp2-7-dev libjbig2dec0-dev libjpeg-dev zlib1g-dev \
+            libharfbuzz-dev poppler-utils gcovr
+      - name: Configure
+        env:
+          CC: ${{ matrix.compiler == 'clang++' && 'clang' || 'gcc' }}
+          CXX: ${{ matrix.compiler }}
+        run: |
+          cmake -S . -B build -G Ninja -DBUILD_TESTING=ON
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config \
+            libmupdf-dev libfreetype-dev libmujs-dev libgumbo-dev \
+            libopenjp2-7-dev libjbig2dec0-dev libjpeg-dev zlib1g-dev \
+            libharfbuzz-dev gcovr
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja -DBUILD_TESTING=ON -DPDF_SPLIT_ENABLE_COVERAGE=ON
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Coverage
+        run: |
+          mkdir -p build/coverage
+          gcovr --root . --object-directory build --xml-pretty --output build/coverage/coverage.xml
+          gcovr --root . --object-directory build --html-details --output build/coverage/index.html
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: build/coverage/
+
+  release-build:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config \
+            libmupdf-dev libfreetype-dev libmujs-dev libgumbo-dev \
+            libopenjp2-7-dev libjbig2dec0-dev libjpeg-dev zlib1g-dev \
+            libharfbuzz-dev
+      - name: Configure Release
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+      - name: Build Release
+        run: cmake --build build
+      - name: Upload release binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf_split-linux
+          path: build/pdf_split

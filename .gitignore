@@ -1,0 +1,15 @@
+/build/
+/.cache/
+*.o
+*.obj
+*.so
+*.a
+*.out
+*.pdfinfo
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+coverage/
+
+/build-*/
