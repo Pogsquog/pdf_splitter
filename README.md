@@ -1,34 +1,53 @@
 # pdf_splitter
 
-A c++ based command line application which allows PDFs to be split,
-based upon page number, producing a new PDF containing just those pages
+A C++ command line application to split PDFs based on page number range.
 
-# example usage
+## Dependencies
 
-split out pages 6 to 8 inclusive from my.pdf 
+- **MuPDF**: Used for PDF processing (tested with version 1.23+).
+- **CMake**: Build system (3.14+).
+- **Docker**: For reproducible builds and testing.
+
+## Build
+
+### Using Docker (Recommended)
+
+To build the project in a Docker container:
+
 ```bash
-pdf_split my.pdf 6 8
+./scripts/build_docker.sh
 ```
 
-# dependencies
+The executable will be located in `build/src/pdf_split`.
 
-uses muPDF for PDF processing https://github.com/ArtifexSoftware/mupdf
+### Manual Build
 
-# build
+Requires `libmupdf-dev`, `pkg-config`, `cmake`, `build-essential`, and mupdf dependencies (freetype, jbig2dec, openjpeg, etc.).
 
-uses cmake with simple and clear configuration
-dockerised build with bash script helper, for repeatable builds
-options to build with various sanitizers
+```bash
+mkdir build && cd build
+cmake ..
+make
+```
 
-#CI/CD
+## Usage
 
-github automated test and build for releases
+Split pages 6 to 8 inclusive from `my.pdf`:
 
-# test
+```bash
+./build/src/pdf_split my.pdf 6 8
+```
 
-automated testing with coverage
+This will create `my_6-8.pdf` in the same directory as the input file.
 
-# version control
+## Testing
 
-version control using git with suitable .gitignore
+Run tests using Docker:
 
+```bash
+./scripts/test_docker.sh
+```
+
+## CI/CD
+
+GitHub Actions workflow is configured in `.github/workflows/ci.yml`.

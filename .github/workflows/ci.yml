@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Build Docker Image
+      run: docker build -t pdf_splitter_build .
+
+    - name: Run Tests inside Docker
+      run: |
+        docker run --rm -v $(pwd):/app pdf_splitter_build /bin/bash -c "mkdir -p build && cd build && cmake .. && make && ctest --output-on-failure"
